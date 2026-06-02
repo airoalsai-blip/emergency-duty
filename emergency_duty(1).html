@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+
+<title>비상근무 시스템</title>
+
+<style>
+body {
+  margin:0;
+  font-family: Arial;
+  background:#f4f6f9;
+}
+
+.container {
+  padding:15px;
+  max-width:700px;
+  margin:auto;
+  background:white;
+}
+
+h2 { text-align:center; color:#1d6fdb; }
+
+#inputs {
+  height:55vh;
+  overflow-y:auto;
+  border:1px solid #ddd;
+  padding:10px;
+  border-radius:8px;
+  background:#fafafa;
+}
+
+.worker {
+  display:flex;
+  flex-direction:column;
+  margin-bottom:10px;
+}
+
+input {
+  padding:10px;
+  margin:3px 0;
+  border:1px solid #ccc;
+  border-radius:6px;
+  font-size:16px;
+}
+
+button {
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border:none;
+  border-radius:6px;
+  font-size:16px;
+}
+
+.btn { background:#1d6fdb; color:white; }
+.btn-red { background:#e74c3c; color:white; }
+
+#msg {
+  white-space:pre-wrap;
+  background:#f1f1f1;
+  padding:10px;
+  border-radius:6px;
+  margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🌧 비상근무 시스템</h2>
+
+<div id="inputs"></div>
+
+<input id="last" placeholder="마지막 근무자">
+
+<button class="btn" onclick="calc()">다음 순번</button>
+<button class="btn-red" onclick="resetAll()">초기화</button>
+
+<div id="msg"></div>
+
+<button class="btn" onclick="sms()">SMS</button>
+
+</div>
+
+<script>
+
+let workers = JSON.parse(localStorage.getItem("workers") || "[]");
+
+function render() {
+  const box = document.getElementById("inputs");
+  box.innerHTML = "";
+
+  for(let i=0;i<25;i++){
+    const w = workers[i] || {};
+
+    const div = document.createElement("div");
+    div.className = "worker";
+
+    const n = document.createElement("input");
+    n.placeholder = "이름";
+    n.value = w.name || "";
+    n.oninput = e => save(i,"name",e.target.value);
+
+    const p = document.createElement("input");
+    p.placeholder = "전화번호";
+    p.value = w.phone || "";
+    p.oninput = e => save(i,"phone",e.target.value);
+
+    div.appendChild(n);
+    div.appendChild(p);
+    box.appendChild(div);
+  }
+}
+
+function save(i,k,v){
+  if(!workers[i]) workers[i]={};
+  workers[i][k]=v;
+}
+
+function calc(){
+  workers = workers.filter(w=>w.name);
+
+  const last = document.getElementById("last").value.trim();
+  let idx = workers.findIndex(w=>w.name===last);
+  if(idx===-1) idx=-1;
+
+  const next = workers[(idx+1)%workers.length];
+
+  document.getElementById("msg").innerText =
+`🚨 비상근무
+
+다음: ${next.name}
+전화: ${next.phone}`;
+}
+
+function sms(){
+  const msg = document.getElementById("msg").innerText;
+  location.href="sms:?body="+encodeURIComponent(msg);
+}
+
+function resetAll(){
+  if(confirm("초기화?")){
+    localStorage.clear();
+    workers=[];
+    render();
+    document.getElementById("msg").innerText="";
+  }
+}
+
+render();
+
+</script>
+
+</body>
+</html>
